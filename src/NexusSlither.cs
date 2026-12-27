@@ -58,7 +58,7 @@ sealed class Game : Form
             Label nl=new Label{Text="Seu nome:",Left=14,Top=14,Width=390};
             TextBox nb=new TextBox{Left=14,Top=38,Width=410,MaxLength=16,Text="JOGADOR"};
             Label ul=new Label{Text="Endereço do servidor (WebSocket):",Left=14,Top=76,Width=390};
-            TextBox ub=new TextBox{Left=14,Top=100,Width=410,Text="wss://nexus-slither-server.onrender.com/game"};
+            TextBox ub=new TextBox{Left=14,Top=100,Width=410,Text="wss://nexus-slither-server-636d.onrender.com/game"};
             Button ok=new Button{Text="Conectar e jogar",Left=310,Top=145,Width=114,Height=30,DialogResult=DialogResult.OK};
             d.Controls.AddRange(new Control[]{nl,nb,ul,ub,ok}); d.AcceptButton=ok;
             if(d.ShowDialog()!=DialogResult.OK)return false;
