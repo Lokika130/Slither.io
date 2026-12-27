@@ -49,7 +49,7 @@ jobs:
 
           Windows client with real-time WebSocket multiplayer. Players can connect from Wi-Fi or mobile data when using the same deployed server. Includes bots, food, growth, boost cost, collisions, and live ranking.
 
-          IMPORTANT: Deploy the included Render Blueprint (render.yaml) and enter your own Render WebSocket URL in the game. The default URL is a placeholder until the Render service is created.
+          The game is preconfigured to connect to the deployed NEXUS SLITHER.IO server at wss://nexus-slither-server-636d.onrender.com/game.
           "@
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) {
