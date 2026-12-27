@@ -12,10 +12,18 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download source snapshot
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $env:RUNNER_TEMP "nexus-source.zip"
+          $extract = Join-Path $env:RUNNER_TEMP "nexus-source"
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/archive/$env:GITHUB_SHA.zip"
+          Invoke-WebRequest -Uri $url -OutFile $archive
+          Expand-Archive -Path $archive -DestinationPath $extract -Force
+          $root = Get-ChildItem $extract -Directory | Select-Object -First 1
+          if (-not $root) { throw "Source archive was empty." }
+          Copy-Item -Path (Join-Path $root.FullName "*") -Destination $env:GITHUB_WORKSPACE -Recurse -Force
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -42,6 +50,7 @@ jobs:
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
