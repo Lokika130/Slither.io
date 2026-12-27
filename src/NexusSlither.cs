@@ -43,7 +43,7 @@ sealed class Game : Form
         MouseMove+=(s,e)=>mouse=e.Location;
         MouseDown+=(s,e)=>{if(e.Button==MouseButtons.Left)boosting=true;};
         MouseUp+=(s,e)=>{if(e.Button==MouseButtons.Left)boosting=false;};
-        KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space)boosting=true;};
+        KeyDown+=(s,e)=>{if(e.KeyCode==Keys.Space)boosting=true; if(e.KeyCode>=Keys.D1&&e.KeyCode<=Keys.D7)_=SendJsonAsync(new{type="color",color=(int)e.KeyCode-(int)Keys.D1});};
         KeyUp+=(s,e)=>{if(e.KeyCode==Keys.Space)boosting=false;};
         timer.Interval=33; timer.Tick+=Tick; Shown+=async(s,e)=>await ConnectAndRunAsync();
     }
@@ -179,7 +179,7 @@ sealed class Game : Form
             g.ResetTransform();
             using(Font f=new Font("Segoe UI",16,FontStyle.Bold))g.DrawString("NEXUS SLITHER.IO ONLINE",f,Brushes.White,15,12);
             using(Font f=new Font("Segoe UI",11,FontStyle.Bold))g.DrawString("Jogador: "+playerName+" | Tamanho: "+playerLength+" | Comidas: "+playerScore+" | Posição: #"+playerRank+" | Online: "+onlineCount,f,Brushes.LightCyan,17,42);
-            using(Font f=new Font("Segoe UI",10))g.DrawString("Mouse: mover | Clique/ESPAÇO: acelerar | Servidor: "+status,f,Brushes.Gainsboro,17,ClientSize.Height-28);
+            using(Font f=new Font("Segoe UI",10))g.DrawString("Mouse: mover | Clique/ESPAÇO: acelerar | Teclas 1-7: cor | Servidor: "+status,f,Brushes.Gainsboro,17,ClientSize.Height-28);
             if(eliminated){using(Brush b=new SolidBrush(Color.FromArgb(205,0,0,0)))g.FillRectangle(b,0,0,ClientSize.Width,ClientSize.Height);
                 using(Font f=new Font("Segoe UI",26,FontStyle.Bold))g.DrawString("FIM DE JOGO",f,Brushes.OrangeRed,ClientSize.Width/2-130,ClientSize.Height/2-45);}
         }
