@@ -15,23 +15,27 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build Windows executable
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish self-contained Windows executable
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-          if (!(Test-Path $csc)) { $csc = "$env:WINDIR\Microsoft.NET\Framework\v4.0.30319\csc.exe" }
-          if (!(Test-Path $csc)) { throw "C# compiler not found." }
-          & $csc /nologo /target:winexe /optimize+ /out:NEXUS_SLITHER.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll src\NexusSlither.cs
-          if ($LASTEXITCODE -ne 0) { throw "Compilation failed." }
+          dotnet publish src/NexusSlither.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o publish
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
 
       - name: Package ZIP
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
           New-Item -ItemType Directory -Force -Path package | Out-Null
-          Copy-Item NEXUS_SLITHER.exe, README.md, BUILD.bat package/
-          Compress-Archive -Path package\* -DestinationPath NEXUS_SLITHER_v1.0_Windows.zip -Force
+          Copy-Item publish/NEXUS_SLITHER.exe, README.md, BUILD.bat, render.yaml package/
+          New-Item -ItemType Directory -Force -Path package/server | Out-Null
+          Copy-Item server/server.js, server/package.json package/server/
+          Compress-Archive -Path package/* -DestinationPath NEXUS_SLITHER_v1.0_Windows.zip -Force
 
       - name: Publish GitHub Release
         env:
@@ -40,10 +44,17 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
           $tag = "v1.0"
-          $notes = "NEXUS SLITHER.IO v1.0 - Windows release. Single-player game with computer-controlled bots. Online multiplayer is not included in this version."
+          $notes = @"
+          NEXUS SLITHER.IO v1.0 — ONLINE MULTIPLAYER
+
+          Windows client with real-time WebSocket multiplayer. Players can connect from Wi-Fi or mobile data when using the same deployed server. Includes bots, food, growth, boost cost, collisions, and live ranking.
+
+          IMPORTANT: Deploy the included Render Blueprint (render.yaml) and enter your own Render WebSocket URL in the game. The default URL is a placeholder until the Render service is created.
+          "@
           gh release view $tag 2>$null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload $tag NEXUS_SLITHER.exe NEXUS_SLITHER_v1.0_Windows.zip --clobber
+            gh release upload $tag publish/NEXUS_SLITHER.exe NEXUS_SLITHER_v1.0_Windows.zip --clobber
+            gh release edit $tag --title "NEXUS SLITHER.IO v1.0 — ONLINE MULTIPLAYER" --notes $notes
           } else {
-            gh release create $tag NEXUS_SLITHER.exe NEXUS_SLITHER_v1.0_Windows.zip --title "NEXUS SLITHER.IO v1.0" --notes $notes --target "$env:GITHUB_SHA"
+            gh release create $tag publish/NEXUS_SLITHER.exe NEXUS_SLITHER_v1.0_Windows.zip --title "NEXUS SLITHER.IO v1.0 — ONLINE MULTIPLAYER" --notes $notes --target "$env:GITHUB_SHA"
           }
