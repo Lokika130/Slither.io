@@ -1,21 +1,21 @@
 @echo off
 setlocal
-title NEXUS SLITHER.IO v1.0 - BUILD
-echo ==========================================
-echo       NEXUS SLITHER.IO v1.0 - BUILD
-echo ==========================================
-set "CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-if not exist "%CSC%" set "CSC=%WINDIR%\Microsoft.NET\Framework\v4.0.30319\csc.exe"
-if not exist "%CSC%" (
-  echo ERRO: compilador C# do .NET Framework nao encontrado.
+title NEXUS SLITHER.IO v1.0 - ONLINE BUILD
+cd /d "%~dp0"
+where dotnet >nul 2>nul
+if errorlevel 1 (
+  echo ERRO: instale o .NET 8 SDK antes de compilar.
+  echo https://dotnet.microsoft.com/download/dotnet/8.0
   pause
   exit /b 1
 )
-"%CSC%" /nologo /target:winexe /optimize+ /out:NEXUS_SLITHER.exe /reference:System.Windows.Forms.dll /reference:System.Drawing.dll src\NexusSlither.cs
+dotnet publish src\NexusSlither.csproj -c Release -r win-x64 --self-contained true /p:PublishSingleFile=true -o publish
 if errorlevel 1 (
   echo ERRO: falha na compilacao.
   pause
   exit /b 1
 )
-echo EXE criado: NEXUS_SLITHER.exe
-start "" NEXUS_SLITHER.exe
+echo.
+echo EXE criado em: %CD%\publish\NEXUS_SLITHER.exe
+start "" "%CD%\publish\NEXUS_SLITHER.exe"
+pause
