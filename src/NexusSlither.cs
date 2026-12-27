@@ -1,0 +1,1 @@
+'); $end=[Array]::IndexOf($lines,'
