@@ -195,6 +195,13 @@ wss.on("connection", socket => {
       return;
     }
 
+    if (data.type === "color" && socket.playerId) {
+      const snake = players.get(socket.playerId);
+      const colorIndex = Math.max(0, Math.min(COLORS.length - 1, Number(data.color) || 0));
+      if (snake) snake.color = COLORS[colorIndex];
+      return;
+    }
+
     if (data.type === "input" && socket.playerId) {
       const snake = players.get(socket.playerId);
       if (!snake || !snake.alive) return;
