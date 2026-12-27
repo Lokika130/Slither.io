@@ -1,0 +1,13 @@
+{
+  "name": "nexus-slither-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Authoritative WebSocket multiplayer server for NEXUS SLITHER.IO",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
