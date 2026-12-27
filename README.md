@@ -14,8 +14,8 @@ NEXUS SLITHER.IO is a Windows snake-arena game with a real-time online multiplay
 2. Choose **New + → Blueprint** and connect this GitHub repository.
 3. Render reads `render.yaml` and creates the `nexus-slither-server` web service.
 4. Wait for the service to finish deploying.
-5. Open the service's **Settings** or overview and copy its public URL, for example `https://YOUR-SERVICE.onrender.com`.
-6. In the game, use the matching WebSocket address: `wss://YOUR-SERVICE.onrender.com/game`.
+5. The deployed server URL is `https://nexus-slither-server-636d.onrender.com`.
+6. The game already uses the matching WebSocket address: `wss://nexus-slither-server-636d.onrender.com/game`.
 
 The free Render service may sleep after inactivity, so the first connection after a quiet period can take a little longer. The game server must be deployed and running for online matches to work.
 
