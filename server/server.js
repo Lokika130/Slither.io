@@ -69,6 +69,11 @@ function nearestFood(x, y) {
 function kill(snake) {
   if (!snake.alive) return;
   snake.alive = false;
+  if (!snake.isBot) {
+    const client = [...wss.clients].find(c => c.playerId === snake.id);
+    if (client && client.readyState === WebSocket.OPEN)
+      client.send(JSON.stringify({ type: "eliminated" }));
+  }
   for (let i = 0; i < snake.body.length; i += 2) {
     const p = snake.body[i];
     addFood(p.x, p.y, snake.color);
@@ -135,7 +140,7 @@ function checkCollisions() {
       if (other === snake || !other.alive || !other.body.length || Date.now() < other.spawnUntil) continue;
       const start = 3;
       for (let i = start; i < other.body.length; i += 2) {
-        if (distance2(head, other.body[i]) < 105) {
+        if (distance2(head, other.body[i]) < 64) {
           kill(snake);
           break;
         }
@@ -237,7 +242,7 @@ const gameTimer = setInterval(() => {
     bots.push(makeSnake("bot-" + nextId++, "BOT " + i, COLORS[Math.floor(Math.random() * COLORS.length)], true));
   }
   while (foods.length < FOOD_TARGET) addFood();
-  if (tickNumber % 3 === 0) broadcast();
+  if (tickNumber % 4 === 0) broadcast();
 }, TICK_MS);
 
 const heartbeat = setInterval(() => {
