@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>NEXUS SLITHER.IO</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#0c1019;color:white;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}#hud{position:absolute;top:10px;left:12px;right:12px;pointer-events:none;text-shadow:0 2px 4px #000}#title{font-weight:bold;font-size:18px}#stats{font-size:12px;color:#bff7ff;margin-top:5px}#status{font-size:12px;color:#ddd;margin-top:4px}
+#namebox{position:absolute;inset:0;background:#0c1019ed;display:flex;align-items:center;justify-content:center}
+.panel{width:min(88vw,380px);padding:22px;background:#172234;border:1px solid #34506d;border-radius:16px;display:grid;gap:12px}
+input,button{font-size:16px;border:0;border-radius:9px;padding:13px}input{background:#fff;color:#111}button{background:#20aeea;color:#04111a;font-weight:bold}
+#boost{position:absolute;right:22px;bottom:25px;width:100px;height:100px;border-radius:50%;background:#ff9d27dd;color:#231000;font-weight:bold;border:3px solid #ffe0a3;touch-action:none}
+#hint{position:absolute;bottom:12px;left:14px;color:#c6d2df;font-size:11px;pointer-events:none}
+#gameover{display:none;position:absolute;inset:0;background:#000b;align-items:center;justify-content:center;text-align:center;font-size:26px;font-weight:bold;color:orangered}
+</style></head><body>
+<canvas id="game"></canvas><div id="hud"><div id="title">NEXUS SLITHER.IO — ANDROID</div><div id="stats">Conectando...</div><div id="status"></div></div>
+<div id="hint">Arraste o dedo para direcionar • Segure ACELERAR</div><button id="boost">ACELERAR</button>
+<div id="gameover">FIM DE JOGO<br><button onclick="location.reload()">JOGAR NOVAMENTE</button></div>
+<div id="namebox"><div class="panel"><div style="font-size:22px;font-weight:bold">NEXUS SLITHER.IO</div><div>Entre na mesma arena dos jogadores de PC!</div><input id="player" maxlength="16" placeholder="Seu nome" value="JOGADOR"><button id="join">CONECTAR E JOGAR</button><div id="error" style="font-size:12px;color:#ffb0a8"></div></div></div>
+<script>
+(()=> {
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),stats=document.getElementById('stats'),status=document.getElementById('status');
+const SERVER='wss://nexus-slither-server-636d.onrender.com/game',WORLD=4200;
+let ws=null,id='',snakes=[],foods=[],angle=0,boost=false,joined=false,dead=false,lastSend=0;
+function resize(){const d=Math.min(devicePixelRatio||1,2);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);ctx.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+function connect(){
+ const name=(document.getElementById('player').value.trim()||'JOGADOR').slice(0,16);
+ document.getElementById('error').textContent='Conectando ao servidor...';
+ ws=new WebSocket(SERVER);
+ ws.onopen=()=>ws.send(JSON.stringify({type:'join',name,color:0}));
+ ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+  if(m.type==='joined'){id=m.id;joined=true;document.getElementById('namebox').style.display='none';status.textContent='Online • Crossplay PC + Android'}
+  else if(m.type==='state'){snakes=m.players||[];foods=m.foods||[];const me=snakes.find(s=>s.id===id);if(me)stats.textContent='Tamanho: '+me.body.length+' • Comidas: '+me.score+' • Jogadores online: '+m.online}
+  else if(m.type==='eliminated'){dead=true;document.getElementById('gameover').style.display='flex'}
+  else if(m.type==='error'){document.getElementById('error').textContent=m.message}
+ };
+ ws.onerror=()=>{document.getElementById('error').textContent='Falha de conexão. Tente novamente.'};
+ ws.onclose=()=>{if(joined&&!dead)status.textContent='Conexão encerrada'};
+}
+document.getElementById('join').onclick=connect;
+function pointer(e){const r=canvas.getBoundingClientRect();angle=Math.atan2(e.clientY-r.height/2,e.clientX-r.width/2)}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointer(e)});
+canvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')pointer(e)});
+const b=document.getElementById('boost');b.addEventListener('pointerdown',e=>{e.preventDefault();boost=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(n=>b.addEventListener(n,()=>boost=false));
+function frame(t){
+ const w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio||1,2);ctx.setTransform(d,0,0,d,0,0);ctx.fillStyle='#0c1019';ctx.fillRect(0,0,w,h);
+ const me=snakes.find(s=>s.id===id),head=me&&me.body.length?me.body[0]:[WORLD/2,WORLD/2],cx=head[0],cy=head[1];
+ ctx.save();ctx.translate(w/2-cx,h/2-cy);
+ ctx.strokeStyle='rgba(110,140,170,.13)';ctx.lineWidth=1;
+ const left=Math.max(0,Math.floor((cx-w/2)/100)*100),right=Math.min(WORLD,cx+w/2),top=Math.max(0,Math.floor((cy-h/2)/100)*100),bottom=Math.min(WORLD,cy+h/2);
+ for(let x=left;x<=right;x+=100){ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,bottom);ctx.stroke()}
+ for(let y=top;y<=bottom;y+=100){ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke()}
+ ctx.strokeStyle='#a94b55';ctx.lineWidth=8;ctx.strokeRect(0,0,WORLD,WORLD);
+ for(const f of foods){ctx.fillStyle=f[2];ctx.beginPath();ctx.arc(f[0],f[1],4,0,Math.PI*2);ctx.fill()}
+ for(const s of snakes){ctx.fillStyle=s.color;for(let i=s.body.length-1;i>=0;i--){const p=s.body[i];ctx.beginPath();ctx.arc(p[0],p[1],i===0?11:9,0,Math.PI*2);ctx.fill()}
+ if(s.body.length){const p=s.body[0];ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p[0]-4,p[1]-3,2,0,7);ctx.arc(p[0]+4,p[1]-3,2,0,7);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.textAlign='center';ctx.fillText(s.name,p[0],p[1]-18)}}
+ ctx.restore();
+ if(joined&&ws&&ws.readyState===1&&!dead&&t-lastSend>55){ws.send(JSON.stringify({type:'input',angle,boost}));lastSend=t}
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
+})();
+</script></body></html>
