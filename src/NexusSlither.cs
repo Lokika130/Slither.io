@@ -37,7 +37,7 @@ sealed class Game : Form
 
     public Game()
     {
-        Text="NEXUS SLITHER.IO v1.0 - ONLINE"; ClientSize=new Size(1100,720); MinimumSize=new Size(760,520);
+        Text="NEXUS SLITHER.IO v1.1 - ONLINE"; ClientSize=new Size(1100,720); MinimumSize=new Size(760,520);
         BackColor=Color.FromArgb(12,16,25); DoubleBuffered=true; KeyPreview=true;
         if(!AskConnectionDetails()){Shown+=(s,e)=>Close();return;}
         MouseMove+=(s,e)=>mouse=e.Location;
@@ -86,7 +86,7 @@ sealed class Game : Form
     {
         if(socket==null||socket.State!=WebSocketState.Open)return;
         byte[] bytes=Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value));
-        await sendGate.WaitAsync();
+        if(!await sendGate.WaitAsync(0))return;
         try{if(socket.State==WebSocketState.Open)await socket.SendAsync(new ArraySegment<byte>(bytes),WebSocketMessageType.Text,true,cancel.Token);}
         catch{}
         finally{sendGate.Release();}
@@ -99,10 +99,10 @@ sealed class Game : Form
         {
             while(!cancel.IsCancellationRequested&&socket.State==WebSocketState.Open)
             {
-                var result=await socket.ReceiveAsync(new ArraySegment<byte>(buffer),cancel.Token);
+                var result=await socket.ReceiveAsync(new ArraySegment<byte>(buffer),cancel.Token).ConfigureAwait(false);
                 if(result.MessageType==WebSocketMessageType.Close)break;
                 var data=new List<byte>(); data.AddRange(buffer.Take(result.Count));
-                while(!result.EndOfMessage){result=await socket.ReceiveAsync(new ArraySegment<byte>(buffer),cancel.Token);data.AddRange(buffer.Take(result.Count));}
+                while(!result.EndOfMessage){result=await socket.ReceiveAsync(new ArraySegment<byte>(buffer),cancel.Token).ConfigureAwait(false);data.AddRange(buffer.Take(result.Count));}
                 using(JsonDocument doc=JsonDocument.Parse(data.ToArray()))
                 {
                     JsonElement root=doc.RootElement;
@@ -111,7 +111,7 @@ sealed class Game : Form
                     else if(type=="error"){lock(stateLock)status=root.GetProperty("message").GetString();}
                     else if(type=="state")ApplyState(root);
                 }
-                if(!IsDisposed)BeginInvoke((Action)(()=>Invalidate()));
+
             }
         }
         catch(Exception ex){lock(stateLock)status="Conexão interrompida: "+ex.Message;}
@@ -145,7 +145,7 @@ sealed class Game : Form
     void Tick(object sender,EventArgs e)
     {
         tick++;
-        if(tick%3==0)
+        if(tick%2==0)
         {
             float angle=(float)Math.Atan2(mouse.Y-ClientSize.Height/2f,mouse.X-ClientSize.Width/2f);
             _=SendJsonAsync(new{type="input",angle=angle,boost=boosting});
@@ -168,10 +168,12 @@ sealed class Game : Form
             foreach(RemoteFood f in foods)using(Brush b=new SolidBrush(f.Color))g.FillEllipse(b,f.Position.X-4,f.Position.Y-4,8,8);
             foreach(RemoteSnake s in snakes)
             {
+                using(Brush b=new SolidBrush(s.Color))
                 for(int i=s.Body.Count-1;i>=0;i--)
                 {
                     PointF p=s.Body[i];float r=i==0?11:9;
-                    using(Brush b=new SolidBrush(s.Color))g.FillEllipse(b,p.X-r,p.Y-r,r*2,r*2);
+                    if(p.X<cx-ClientSize.Width/2f-20||p.X>cx+ClientSize.Width/2f+20||p.Y<cy-ClientSize.Height/2f-30||p.Y>cy+ClientSize.Height/2f+20)continue;
+                    g.FillEllipse(b,p.X-r,p.Y-r,r*2,r*2);
                     if(i==0){using(Brush eye= new SolidBrush(Color.White)){g.FillEllipse(eye,p.X-5,p.Y-4,4,4);g.FillEllipse(eye,p.X+2,p.Y-4,4,4);}
                         using(Font nf=new Font("Segoe UI",9,FontStyle.Bold))g.DrawString(s.Name,nf,Brushes.White,p.X-24,p.Y-27);}
                 }
