@@ -9,9 +9,11 @@ jobs:
   android:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
+      - name: Download source without Git checkout
+        run: |
+          mkdir source
+          curl -L --fail --retry 3 https://codeload.github.com/Lokika130/Slither.io/tar.gz/refs/heads/main -o source.tar.gz
+          tar -xzf source.tar.gz --strip-components=1 -C source
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,10 +22,12 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build installable Android APK
+        working-directory: source
         run: |
           gradle --no-daemon -p android assembleDebug
           cp android/app/build/outputs/apk/debug/app-debug.apk NEXUS_SLITHER_v1.0.1_android.apk
       - name: Publish APK to v1.0.1 release
+        working-directory: source
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
