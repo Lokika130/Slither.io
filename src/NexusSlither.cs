@@ -37,7 +37,7 @@ sealed class Game : Form
 
     public Game()
     {
-        Text="NEXUS SLITHER.IO v1.1 - ONLINE"; ClientSize=new Size(1100,720); MinimumSize=new Size(760,520);
+        Text="NEXUS SLITHER.IO v1.0.1 - ONLINE"; ClientSize=new Size(1100,720); MinimumSize=new Size(760,520);
         BackColor=Color.FromArgb(12,16,25); DoubleBuffered=true; KeyPreview=true;
         if(!AskConnectionDetails()){Shown+=(s,e)=>Close();return;}
         MouseMove+=(s,e)=>mouse=e.Location;
@@ -109,6 +109,7 @@ sealed class Game : Form
                     string type=root.TryGetProperty("type",out JsonElement t)?t.GetString():"";
                     if(type=="joined"){lock(stateLock){playerId=root.GetProperty("id").GetString();status="Conectado";}}
                     else if(type=="error"){lock(stateLock)status=root.GetProperty("message").GetString();}
+                    else if(type=="eliminated"){lock(stateLock){eliminated=true;status="Você foi eliminado. Feche e abra para jogar novamente.";}}
                     else if(type=="state")ApplyState(root);
                 }
 
@@ -138,7 +139,7 @@ sealed class Game : Form
             onlineCount=root.GetProperty("online").GetInt32();
             RemoteSnake me=snakes.FirstOrDefault(s=>s.Id==playerId);
             if(me!=null){playerLength=me.Body.Count;playerScore=me.Score;playerRank=snakes.FindIndex(s=>s.Id==playerId)+1;}
-            else if(!string.IsNullOrEmpty(playerId)){eliminated=true;status="Você foi eliminado. Feche e abra para entrar novamente.";}
+            
         }
     }
 
@@ -174,9 +175,9 @@ sealed class Game : Form
                     PointF p=s.Body[i];float r=i==0?11:9;
                     if(p.X<cx-ClientSize.Width/2f-20||p.X>cx+ClientSize.Width/2f+20||p.Y<cy-ClientSize.Height/2f-30||p.Y>cy+ClientSize.Height/2f+20)continue;
                     g.FillEllipse(b,p.X-r,p.Y-r,r*2,r*2);
-                    if(i==0){using(Brush eye= new SolidBrush(Color.White)){g.FillEllipse(eye,p.X-5,p.Y-4,4,4);g.FillEllipse(eye,p.X+2,p.Y-4,4,4);}
-                        using(Font nf=new Font("Segoe UI",9,FontStyle.Bold))g.DrawString(s.Name,nf,Brushes.White,p.X-24,p.Y-27);}
+                    if(i==0){using(Brush eye= new SolidBrush(Color.White)){g.FillEllipse(eye,p.X-5,p.Y-4,4,4);g.FillEllipse(eye,p.X+2,p.Y-4,4,4);}}
                 }
+                if(s.Body.Count>0){PointF p=s.Body[0]; if(p.X>=cx-ClientSize.Width/2f-30&&p.X<=cx+ClientSize.Width/2f+30&&p.Y>=cy-ClientSize.Height/2f-30&&p.Y<=cy+ClientSize.Height/2f+30) using(Font nf=new Font("Segoe UI",9,FontStyle.Bold))g.DrawString(s.Name,nf,Brushes.White,p.X-24,p.Y-27);}
             }
             g.ResetTransform();
             using(Font f=new Font("Segoe UI",16,FontStyle.Bold))g.DrawString("NEXUS SLITHER.IO ONLINE",f,Brushes.White,15,12);
