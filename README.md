@@ -1,4 +1,4 @@
-# NEXUS SLITHER.IO v1.0 — ONLINE MULTIPLAYER
+# NEXUS SLITHER.IO v1.0.1 — ONLINE MULTIPLAYER
 
 NEXUS SLITHER.IO is a Windows snake-arena game with a real-time online multiplayer server.
 
@@ -20,7 +20,7 @@ NEXUS SLITHER.IO is a Windows snake-arena game with a real-time online multiplay
 The free Render service may sleep after inactivity, so the first connection after a quiet period can take a little longer. The game server must be deployed and running for online matches to work.
 
 ## Play
-1. Download and extract `NEXUS_SLITHER_v1.0_Windows.zip`.
+1. Download and extract `NEXUS_SLITHER_v1.0.1_Windows.zip`.
 2. Run `NEXUS_SLITHER.exe`.
 3. Enter your player name and the server WebSocket URL.
 4. Move the mouse to steer.
