@@ -47,6 +47,13 @@ jobs:
           Copy-Item server/server.js, server/package.json package/server/
           Compress-Archive -Path package/* -DestinationPath NEXUS_SLITHER_v1.0.1_Windows.zip -Force
 
+      - name: Save Windows ZIP as build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS_SLITHER_v1.0.1_Windows
+          path: NEXUS_SLITHER_v1.0.1_Windows.zip
+          if-no-files-found: error
+
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
