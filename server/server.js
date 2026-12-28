@@ -39,10 +39,11 @@ const wrapAngle = a => {
 function makeSnake(id, name, color, isBot) {
   const x = rand(350, WORLD - 350);
   const y = rand(350, WORLD - 350);
+  const angle = rand(-Math.PI, Math.PI);
   const body = [];
-  for (let i = 0; i < 18; i++) body.push({ x: x - i * 8, y });
+  for (let i = 0; i < 18; i++) body.push({ x: x - Math.cos(angle) * i * 2.65, y: y - Math.sin(angle) * i * 2.65 });
   return {
-    id, name, color, isBot, body, angle: rand(-Math.PI, Math.PI),
+    id, name, color, isBot, body, angle, spawnUntil: Date.now() + 3000,
     alive: true, foodsEaten: 0, score: 0, boostTicks: 0, lastInput: Date.now()
   };
 }
@@ -128,11 +129,11 @@ function updateSnake(snake) {
 function checkCollisions() {
   const all = [...players.values(), ...bots];
   for (const snake of all) {
-    if (!snake.alive || !snake.body.length) continue;
+    if (!snake.alive || !snake.body.length || Date.now() < snake.spawnUntil) continue;
     const head = snake.body[0];
     for (const other of all) {
-      if (!other.alive || !other.body.length) continue;
-      const start = other === snake ? 12 : 3;
+      if (other === snake || !other.alive || !other.body.length || Date.now() < other.spawnUntil) continue;
+      const start = 3;
       for (let i = start; i < other.body.length; i += 2) {
         if (distance2(head, other.body[i]) < 105) {
           kill(snake);
